@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>EL CLASSICO QUIZ</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,Tahoma,Arial;background:radial-gradient(circle at top,#173c62,#071522 65%);color:#fff;min-height:100vh;padding:18px}
+.wrap{max-width:760px;margin:auto}.panel{background:#10283bdd;border:1px solid #315879;border-radius:22px;padding:22px;box-shadow:0 18px 50px #0005}
+h1{font-size:clamp(30px,7vw,48px);margin:4px 0;color:#ffd45c;text-align:center;letter-spacing:1px} .sub{text-align:center;color:#b8d4e8;margin:0 0 20px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin:16px 0}.stat{background:#071b2b;border-radius:13px;padding:12px;text-align:center}.stat b{display:block;color:#ffd45c;font-size:22px}
+button{border:0;border-radius:13px;padding:14px 16px;font-size:16px;font-weight:700;cursor:pointer}
+.primary{background:#ffd45c;color:#172333;width:100%;margin-top:12px}.secondary{background:#234866;color:white}.answers{display:grid;gap:10px;margin-top:18px}.answer{background:#183b59;color:#fff;text-align:right;border:1px solid #416987}.answer:disabled{opacity:.75;cursor:default}.answer.correct{background:#176b48;border-color:#3de09c}.answer.wrong{background:#8a3030;border-color:#ff8c8c}
+.topline{display:flex;justify-content:space-between;gap:10px;color:#c4dced;font-weight:700}.bar{height:9px;background:#071522;border-radius:20px;overflow:hidden;margin:12px 0}.fill{height:100%;background:#ffd45c;width:100%;transition:width .3s}
+.hidden{display:none}.question{font-size:clamp(20px,4vw,27px);line-height:1.5;margin:22px 0}.note{color:#bad0df;text-align:center;font-size:14px;margin-top:16px}.tag{display:inline-block;background:#244b68;padding:6px 11px;border-radius:30px;color:#ffe08a}
+input{width:100%;padding:13px;border-radius:10px;border:1px solid #416987;background:#071b2b;color:white;font-size:16px;margin:8px 0}
+</style></head><body><main class="wrap"><section class="panel">
+<h1>EL CLASSICO QUIZ</h1><p class="sub">تحدّي معلومات كرة القدم ⚽</p>
+<div id="home"><div class="stats"><div class="stat">الجولات<b>5</b></div><div class="stat">وقت السؤال<b>30 ث</b></div><div class="stat">أسئلة الجولة<b>10</b></div></div>
+<p>50 سؤال كرة قدم بمستوى مختلط: لاعبين، أندية، منتخبات وبطولات.</p>
+<button class="primary" onclick="startGame()">ابدأ التحدي</button>
+<p class="note">هذه نسخة تجريبية قابلة للعب على جهاز واحد. اللعب الأونلاين بين جهازين يحتاج ربط Firebase واختباره.</p></div>
+<div id="play" class="hidden"><div class="topline"><span id="round">الجولة 1 من 5</span><span id="qnum">السؤال 1 من 10</span><span>النقاط: <b id="score">0</b></span></div>
+<div class="bar"><div class="fill" id="timebar"></div></div><div class="topline"><span id="category" class="tag">بطولات</span><span id="timer">30 ثانية</span></div>
+<div class="question" id="question"></div><div class="answers" id="answers"></div><p id="feedback" class="note"></p>
+<button id="next" class="primary hidden" onclick="nextQuestion()">التالي</button></div>
+<div id="result" class="hidden"><h2 style="text-align:center;color:#ffd45c">انتهى التحدي! 🏆</h2><p id="finalscore" style="text-align:center;font-size:24px"></p><button class="primary" onclick="location.reload()">العب مرة أخرى</button></div>
+</section></main>
+<script>
+const bank=[
+["كأس العالم","أي منتخب فاز بكأس العالم 2022؟",["الأرجنتين","فرنسا","كرواتيا","البرازيل"],0],
+["كأس العالم","كم مرة فازت البرازيل بكأس العالم للرجال حتى 2022؟",["3","4","5","6"],2],
+["أندية","ما النادي المعروف بلقب النادي الملكي؟",["برشلونة","ريال مدريد","مانشستر يونايتد","يوفنتوس"],1],
+["أندية","في أي مدينة يلعب ليفربول؟",["لندن","مانشستر","ليفربول","برمنغهام"],2],
+["لاعبون","ما جنسية ليونيل ميسي؟",["البرازيل","الأرجنتين","إسبانيا","البرتغال"],1],
+["لاعبون","ما المركز الأشهر الذي لعب به مانويل نوير؟",["مهاجم","حارس مرمى","مدافع","جناح"],1],
+["بطولات","ما البطولة القارية الأهم للأندية الأوروبية؟",["كأس آسيا","دوري أبطال أوروبا","كوبا أمريكا","يورو"],1],
+["منتخبات","ما المنتخب الذي يُلقب بالديوك؟",["فرنسا","إيطاليا","ألمانيا","هولندا"],0],
+["منتخبات","ما المنتخب الفائز بيورو 2020؟",["إنجلترا","إيطاليا","إسبانيا","البرتغال"],1],
+["أندية","ما النادي الذي يلعب مبارياته على ملعب كامب نو؟",["ريال مدريد","برشلونة","أتلتيكو مدريد","إشبيلية"],1],
+["لاعبون","من اللاعب المعروف بلقب CR7؟",["كريستيانو رونالدو","رونالدينيو","كاكا","لويس سواريز"],0],
+["قوانين","كم لاعبًا يبدأ به كل فريق مباراة كرة القدم؟",["9","10","11","12"],2],
+["قوانين","ما المدة الأصلية للمباراة دون وقت بدل ضائع؟",["80 دقيقة","90 دقيقة","100 دقيقة","120 دقيقة"],1],
+["قوانين","ماذا تعني البطاقة الحمراء؟",["تحذير","طرد اللاعب","ركلة ركنية","تبديل إجباري"],1],
+["بطولات","أي دولة استضافت كأس العالم 2014؟",["روسيا","ألمانيا","البرازيل","جنوب أفريقيا"],2],
+["بطولات","أين أقيم كأس العالم 2010؟",["جنوب أفريقيا","اليابان","قطر","فرنسا"],0],
+["أندية","ما النادي الإيطالي الملقب بالسيدة العجوز؟",["ميلان","إنتر","روما","يوفنتوس"],3],
+["أندية","ما ملعب مانشستر يونايتد؟",["أنفيلد","أولد ترافورد","الإمارات","الاتحاد"],1],
+["لاعبون","ما جنسية كيليان مبابي؟",["فرنسية","بلجيكية","سنغالية","إيطالية"],0],
+["منتخبات","ما المنتخب الذي فاز بكأس العالم 2018؟",["كرواتيا","فرنسا","بلجيكا","ألمانيا"],1],
+["الدوري المصري","ما الفريق الملقب بالمارد الأحمر في مصر؟",["الزمالك","الأهلي","الإسماعيلي","المصري"],1],
+["الدوري المصري","ما لون القميص الأساسي الشهير لنادي الزمالك؟",["أحمر","أصفر","أبيض","أزرق"],2],
+["الدوري المصري","في أي مدينة يقع استاد الإسماعيلية؟",["القاهرة","الإسكندرية","الإسماعيلية","طنطا"],2],
+["بطولات","ما اسم بطولة المنتخبات الأوروبية؟",["كوبا أمريكا","كأس الأمم الأفريقية","بطولة أمم أوروبا","كأس آسيا"],2],
+["بطولات","ما البطولة التي تُقام لمنتخبات أمريكا الجنوبية؟",["كوبا أمريكا","يورو","كأس آسيا","الكونكاكاف الذهبية"],0],
+["لاعبون","ما جنسية محمد صلاح؟",["مغربي","مصري","جزائري","تونسي"],1],
+["لاعبون","أي نادٍ إنجليزي ارتبط به محمد صلاح بشكل بارز؟",["تشيلسي","ليفربول","أرسنال","توتنهام"],1],
+["أندية","ما النادي الإسباني الذي شعاره يتضمن خفاشًا؟",["فالنسيا","ريال سوسيداد","بيتيس","خيتافي"],0],
+["قوانين","كم حكمًا مساعدًا على الخط يوجد عادةً في المباراة؟",["واحد","اثنان","ثلاثة","أربعة"],1],
+["قوانين","من أين تُنفذ ركلة الجزاء؟",["من دائرة الوسط","من علامة الجزاء","من خط المرمى","من منطقة الركنية"],1],
+["بطولات","ما المنتخب الذي فاز بكأس العالم 2010؟",["هولندا","إسبانيا","ألمانيا","الأوروغواي"],1],
+["بطولات","ما المنتخب الأكثر تتويجًا بكأس أمم أفريقيا حتى نسخة 2023؟",["الكاميرون","مصر","نيجيريا","غانا"],1],
+["أندية","أي نادٍ ألماني يُعرف بلقب العملاق البافاري؟",["بوروسيا دورتموند","بايرن ميونخ","لايبزيغ","ليفركوزن"],1],
+["لاعبون","ما جنسية إيرلينغ هالاند؟",["سويدية","دنماركية","نرويجية","فنلندية"],2],
+["لاعبون","ما المركز الذي اشتهر به سيرخيو راموس؟",["قلب دفاع","حارس","مهاجم صريح","جناح"],0],
+["أندية","ما النادي الإنجليزي الملقب بالمدفعجية؟",["أرسنال","تشيلسي","إيفرتون","نيوكاسل"],0],
+["أندية","ما ملعب مانشستر سيتي؟",["ويمبلي","الاتحاد","أنفيلد","ستامفورد بريدج"],1],
+["منتخبات","ما المنتخب الملقب بالماكينات؟",["ألمانيا","فرنسا","البرتغال","الأرجنتين"],0],
+["منتخبات","ما المنتخب الذي يُعرف بلقب السامبا؟",["الأرجنتين","البرازيل","تشيلي","كولومبيا"],1],
+["قوانين","ما اسم استئناف اللعب بعد خروج الكرة من خط التماس؟",["ركلة مرمى","رمية تماس","ركلة حرة","ركلة ركنية"],1],
+["قوانين","كم نقطة يحصل عليها الفريق عند الفوز في الدوري بنظام 3 نقاط؟",["1","2","3","4"],2],
+["بطولات","ما الدولة التي استضافت كأس العالم 2022؟",["الإمارات","السعودية","قطر","المغرب"],2],
+["لاعبون","ما جنسية لوكا مودريتش؟",["صربية","كرواتية","سلوفينية","بوسنية"],1],
+["لاعبون","أي لاعب برازيلي اشتهر بلقب الظاهرة؟",["رونالدو نازاريو","كاكا","ريفالدو","روماريو"],0],
+["أندية","ما النادي الذي يُلقب بالبلوغرانا؟",["برشلونة","ريال مدريد","أتلتيكو مدريد","فالنسيا"],0],
+["أندية","ما النادي الذي يلعب على ملعب سان سيرو إلى جانب إنتر؟",["يوفنتوس","ميلان","نابولي","لاتسيو"],1],
+["بطولات","ما اسم الجائزة الفردية الشهيرة التي تمنحها مجلة فرانس فوتبول؟",["الحذاء الذهبي","الكرة الذهبية","القفاز الذهبي","أفضل هداف"],1],
+["منتخبات","أي منتخب فاز بكأس العالم 2006؟",["فرنسا","إيطاليا","البرازيل","إسبانيا"],1],
+["قوانين","ما اسم المنطقة التي يقف فيها حارس المرمى لحماية مرماه؟",["منطقة الجزاء","دائرة الوسط","منطقة الركنية","خط التماس"],0]
+];
+let questions=[],idx=0,score=0,time=30,clock=null,locked=false;
+function startGame(){questions=[...bank].sort(()=>Math.random()-.5).slice(0,50);idx=0;score=0;document.getElementById('home').classList.add('hidden');document.getElementById('play').classList.remove('hidden');showQ()}
+function showQ(){locked=false;time=30;let q=questions[idx];document.getElementById('round').textContent=`الجولة ${Math.floor(idx/10)+1} من 5`;document.getElementById('qnum').textContent=`السؤال ${idx%10+1} من 10`;document.getElementById('score').textContent=score;document.getElementById('category').textContent=q[0];document.getElementById('question').textContent=q[1];document.getElementById('feedback').textContent='';document.getElementById('next').classList.add('hidden');let a=document.getElementById('answers');a.innerHTML='';q[2].forEach((x,i)=>{let b=document.createElement('button');b.className='answer';b.textContent=x;b.onclick=()=>answer(i);a.appendChild(b)});updateTimer();clearInterval(clock);clock=setInterval(()=>{time--;updateTimer();if(time<=0){clearInterval(clock);answer(-1)}},1000)}
+function updateTimer(){document.getElementById('timer').textContent=time+' ثانية';document.getElementById('timebar').style.width=(time/30*100)+'%'}
+function answer(n){if(locked)return;locked=true;clearInterval(clock);let q=questions[idx],bs=[...document.querySelectorAll('.answer')];bs.forEach((b,i)=>{b.disabled=true;if(i===q[3])b.classList.add('correct');if(i===n&&n!==q[3])b.classList.add('wrong')});if(n===q[3]){score+=10;document.getElementById('feedback').textContent='إجابة صحيحة! +10 نقاط 🔥'}else document.getElementById('feedback').textContent='الإجابة الصحيحة: '+q[2][q[3]];document.getElementById('score').textContent=score;document.getElementById('next').classList.remove('hidden');document.getElementById('next').textContent=idx===49?'عرض النتيجة':'السؤال التالي'}
+function nextQuestion(){idx++;if(idx>=50){document.getElementById('play').classList.add('hidden');document.getElementById('result').classList.remove('hidden');document.getElementById('finalscore').textContent=`نتيجتك ${score} من 500 نقطة`;return}showQ()}
+</script></body></html>
